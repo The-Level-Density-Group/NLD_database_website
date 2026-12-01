@@ -26,6 +26,7 @@ import numpy as np
 import io
 import base64
 import zipfile
+import logging
 from scipy.optimize import curve_fit
 #from dash.exceptions import PreventUpdate
 from utils.webpage_view import *
@@ -708,6 +709,17 @@ def plot_selected_data(derived_virtual_selected_rows,value,value_fit,n_clicks,da
 
 
 
+def _write_figure_png(zf, figure, name):
+    """Add a PNG of a plot to the zip. If image export fails (e.g. a plotly/kaleido
+    version mismatch), log it and skip the image so the CSVs still download."""
+    try:
+        image_data = io.BytesIO()
+        go.Figure(figure).write_image(image_data, format='png')
+        zf.writestr(name, image_data.getvalue())
+    except Exception:
+        logging.exception("Could not export %s for the download zip", name)
+
+
 @callback(
     Output("download-data", "data"),
     [Input("download_btn", "n_clicks")],
@@ -742,25 +754,13 @@ def create_zip(n_clicks_download,selected_rows, data, div_graphs_children,n_clic
             if not unsplit:
 
                 figure = div_graphs_children['props']['children'][ind]['props']['children'][0]['props']['figure']
-                fig = go.Figure(figure)
-                # Write the image to the buffer
-                image_data = io.BytesIO()
-                fig.write_image(image_data, format='png')
-                image_data.seek(0)
-                zf.writestr(f"figure_{ind}.png", image_data.read())
+                _write_figure_png(zf, figure, f"figure_{ind}.png")
 
         
         if unsplit: 
             for child in div_graphs_children:
                 if 'props' in child and 'figure' in child['props']:
-                    figure = child['props']['figure']
-                    fig = go.Figure(figure)
-
-                    # Write the image to the buffer
-                    image_data = io.BytesIO()
-                    fig.write_image(image_data, format='png')
-                    image_data.seek(0)
-                    zf.writestr("figure.png", image_data.read())
+                    _write_figure_png(zf, child['props']['figure'], "figure.png")
                     break
         
                 

@@ -1,5 +1,8 @@
 gunicorn>=19.8.1
-dash>=1.0.0
+dash==4.2.0
+# plotly>=6.1 dropped kaleido 0.x (and kaleido>=1 needs Chrome in the image);
+# leaving plotly unpinned broke the Download button's PNG export.
+plotly==5.24.1
 dash-bootstrap-components==1.0.2
 
 certifi==2023.7.22
